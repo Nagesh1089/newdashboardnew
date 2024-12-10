@@ -19,48 +19,62 @@ const initialData = {
 const FolderTree = () => {
   const [data, setData] = useState(initialData);
 
-  const handleAdd = (path, name, isFolder) => {
-    const updateTree = (tree, path) => {
-      if (path.length === 0) {
-        if (isFolder) {
-          tree[name] = {};
-        } else {
-          tree.push(name);
-        }
-      } else {
-        const [current, ...rest] = path;
-        if (tree[current]) updateTree(tree[current], rest);
+  const updateTree = (tree, path, callback) => {
+    if (path.length === 0) {
+      callback(tree);
+    } else {
+      const [current, ...rest] = path;
+      if (tree[current]) {
+        updateTree(tree[current], rest, callback);
       }
-    };
+    }
+  };
 
+  const handleCreate = (path, name, isFolder) => {
     const updatedData = { ...data };
-    updateTree(updatedData, path);
+    updateTree(updatedData, path, (node) => {
+      if (isFolder) node[name] = {};
+      else if (Array.isArray(node)) node.push(name);
+    });
+    setData(updatedData);
+  };
+
+  const handleEdit = (path, oldName, newName) => {
+    const updatedData = { ...data };
+    updateTree(updatedData, path, (node) => {
+      if (Array.isArray(node)) {
+        const index = node.indexOf(oldName);
+        if (index !== -1) node[index] = newName;
+      } else {
+        node[newName] = node[oldName];
+        delete node[oldName];
+      }
+    });
     setData(updatedData);
   };
 
   const handleDelete = (path, name) => {
-    const updateTree = (tree, path) => {
-      if (path.length === 0) {
-        if (Array.isArray(tree)) {
-          const index = tree.indexOf(name);
-          if (index !== -1) tree.splice(index, 1);
-        } else {
-          delete tree[name];
-        }
-      } else {
-        const [current, ...rest] = path;
-        if (tree[current]) updateTree(tree[current], rest);
-      }
-    };
-
     const updatedData = { ...data };
-    updateTree(updatedData, path);
+    updateTree(updatedData, path, (node) => {
+      if (Array.isArray(node)) {
+        const index = node.indexOf(name);
+        if (index !== -1) node.splice(index, 1);
+      } else {
+        delete node[name];
+      }
+    });
     setData(updatedData);
   };
 
   return (
     <div>
-      <Folder data={data} path={[]} handleAdd={handleAdd} handleDelete={handleDelete} />
+      <Folder
+        data={data}
+        path={[]}
+        onCreate={handleCreate}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+      />
     </div>
   );
 };
